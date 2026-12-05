@@ -151,6 +151,72 @@ def check_example_accuracy(err):
     return ok
 
 
+def error_stats_rows(err, name=""):
+    """
+    计算误差统计行：[(名称, 对比项, max| |, RMS, 末端值), ...]
+    """
+    items = [
+        ("北向位置/m", "dN_m"),
+        ("东向位置/m", "dE_m"),
+        ("高程/m", "dh"),
+        ("北向速度/(m/s)", "dvn"),
+        ("东向速度/(m/s)", "dve"),
+        ("地向速度/(m/s)", "dvd"),
+        ("横滚/(°)", "droll_deg"),
+        ("俯仰/(°)", "dpitch_deg"),
+        ("航向/(°)", "dheading_deg"),
+    ]
+    rows = []
+    for lab, key in items:
+        if key not in err:
+            continue
+        e = np.asarray(err[key], dtype=float)
+        mx = float(np.max(np.abs(e)))
+        rms = float(np.sqrt(np.mean(e ** 2)))
+        end = float(e[-1])
+        rows.append((name, lab, mx, rms, end))
+    return rows
+
+
+def print_error_stats(err, title="误差统计"):
+    """打印单组误差的 max| | / RMS / 末端值。"""
+    rows = error_stats_rows(err, name="")
+    print("==== %s ====" % title)
+    print("%-16s %12s %12s %12s" % ("对比项", "最大差", "RMS", "末端"))
+    for _nm, lab, mx, rms, end in rows:
+        print("%-16s %12.4g %12.4g %12.4g" % (lab, mx, rms, end))
+
+
+def print_zupt_compare_stats(err_off, err_on):
+    """打印纯惯导 vs 零速修正对照表。"""
+    if err_off is None or err_on is None:
+        print("无误差数据，跳过统计表。")
+        return
+    rows_off = error_stats_rows(err_off, "纯惯导")
+    rows_on = error_stats_rows(err_on, "零速修正")
+    print("==== 纯惯导 vs 零速修正 误差统计 ====")
+    print("%-8s %-16s %12s %12s %12s" % ("方案", "对比项", "最大差", "RMS", "末端"))
+    for r in rows_off + rows_on:
+        print("%-8s %-16s %12.4g %12.4g %12.4g" % r)
+    # 水平位置辅助量
+    h_off = np.hypot(err_off["dN_m"], err_off["dE_m"])
+    h_on = np.hypot(err_on["dN_m"], err_on["dE_m"])
+    print(
+        "%-8s %-16s %12.4g %12.4g %12.4g"
+        % ("纯惯导", "水平位置/m", float(np.max(h_off)), float(np.sqrt(np.mean(h_off ** 2))), float(h_off[-1]))
+    )
+    print(
+        "%-8s %-16s %12.4g %12.4g %12.4g"
+        % ("零速修正", "水平位置/m", float(np.max(h_on)), float(np.sqrt(np.mean(h_on ** 2))), float(h_on[-1]))
+    )
+
+
+def load_error_csv(filepath):
+    """读取 save_error_csv 写出的误差文件。"""
+    data = np.genfromtxt(filepath, delimiter=",", names=True)
+    return {name: np.asarray(data[name], dtype=float) for name in data.dtype.names}
+
+
 def save_nav_csv(nav, filepath):
     """保存导航结果为 CSV。"""
     os.makedirs(os.path.dirname(filepath), exist_ok=True)

@@ -41,6 +41,8 @@ from analysis import (
     check_example_accuracy,
     save_nav_csv,
     save_error_csv,
+    print_error_stats,
+    print_zupt_compare_stats,
 )
 from plot_result import (
     plot_example_errors,
@@ -226,6 +228,7 @@ def run_cart(enable_zupt=False, tag=None):
         nav_a, ref_a = align_by_time(nav, ref, max_dt=2.0e-2)
         err = compute_errors(nav_a, ref_a)
         save_error_csv(err, os.path.join(config.OUTPUT_DIR, "%s_err.csv" % tag))
+        print_error_stats(err, title="%s 误差统计" % tag)
         plot_cart_errors(err, config.OUTPUT_DIR, prefix=tag)
     else:
         print("未找到小推车参考真值，跳过误差曲线（仅输出导航结果与轨迹）。")
@@ -251,6 +254,7 @@ def run_cart_zupt_compare():
         err_on=on["err"],
         ref=off["ref"] if off["ref"] is not None else on["ref"],
     )
+    print_zupt_compare_stats(off["err"], on["err"])
     print("零速修正对比图已输出到 output/")
     return True
 
