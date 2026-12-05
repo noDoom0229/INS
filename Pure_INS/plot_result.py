@@ -38,7 +38,8 @@ def setup_matplotlib_chinese():
 
 def _save(fig, filepath):
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
-    fig.tight_layout()
+    # 给总标题留一点上边距，避免与子图重叠
+    fig.tight_layout(rect=[0, 0, 1, 0.97])
     fig.savefig(filepath, dpi=150)
     plt.close(fig)
     print("已保存图像: %s" % filepath)
@@ -77,28 +78,34 @@ def plot_example_errors(err, out_dir):
     ax.grid(True)
     _save(fig, os.path.join(out_dir, "example_err_height.png"))
 
-    # 4) 速度误差
-    fig, ax = plt.subplots(figsize=(8, 4))
-    ax.plot(t, err["dvn"], label="北向")
-    ax.plot(t, err["dve"], label="东向")
-    ax.plot(t, err["dvd"], label="地向")
-    ax.set_xlabel("时间 (s)")
-    ax.set_ylabel("速度误差 (m/s)")
-    ax.set_title("三轴速度误差随时间变化")
-    ax.legend()
-    ax.grid(True)
+    # 4) 速度误差：三行子图，画幅 16:12
+    fig, axes = plt.subplots(3, 1, sharex=True, figsize=(16, 12))
+    fig.suptitle("示例数据解算结果与 PureINS 参考解的速度差异", fontsize=16)
+    vel_items = [
+        (err["dvn"], "北向速度差 / (m/s)", "#1f77b4"),
+        (err["dve"], "东向速度差 / (m/s)", "#ff7f0e"),
+        (err["dvd"], "地向速度差 / (m/s)", "#2ca02c"),
+    ]
+    for ax, (y, ylabel, color) in zip(axes, vel_items):
+        ax.plot(t, y, color=color, linewidth=0.8)
+        ax.set_ylabel(ylabel)
+        ax.grid(True, linestyle="-", alpha=0.5)
+    axes[-1].set_xlabel("时间 / s")
     _save(fig, os.path.join(out_dir, "example_err_vel.png"))
 
-    # 5) 姿态误差
-    fig, ax = plt.subplots(figsize=(8, 4))
-    ax.plot(t, err["droll_deg"], label="横滚")
-    ax.plot(t, err["dpitch_deg"], label="俯仰")
-    ax.plot(t, err["dheading_deg"], label="航向")
-    ax.set_xlabel("时间 (s)")
-    ax.set_ylabel("姿态误差 (deg)")
-    ax.set_title("姿态误差随时间变化")
-    ax.legend()
-    ax.grid(True)
+    # 5) 姿态误差：三行子图，画幅 16:12
+    fig, axes = plt.subplots(3, 1, sharex=True, figsize=(16, 12))
+    fig.suptitle("示例数据解算结果与 PureINS 参考解的姿态差异", fontsize=16)
+    att_items = [
+        (err["droll_deg"], "横滚差 / (°)", "#d62728"),
+        (err["dpitch_deg"], "俯仰差 / (°)", "#9467bd"),
+        (err["dheading_deg"], "航向差 / (°)", "#8c564b"),
+    ]
+    for ax, (y, ylabel, color) in zip(axes, att_items):
+        ax.plot(t, y, color=color, linewidth=0.8)
+        ax.set_ylabel(ylabel)
+        ax.grid(True, linestyle="-", alpha=0.5)
+    axes[-1].set_xlabel("时间 / s")
     _save(fig, os.path.join(out_dir, "example_err_att.png"))
 
 
