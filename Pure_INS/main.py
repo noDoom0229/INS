@@ -316,12 +316,14 @@ def main():
         print("  2) cart        小推车（不开零速修正）")
         print("  3) cart_zupt   小推车零速修正对比")
         print("  4) selftest    合成数据自检（无需课程数据）")
+        print("  5) diagnose    诊断 data/cart_IMU.bin 格式")
         choice = input("输入序号或模式名: ").strip().lower()
         mapping = {
             "1": "example",
             "2": "cart",
             "3": "cart_zupt",
             "4": "selftest",
+            "5": "diagnose",
         }
         mode = mapping.get(choice, choice)
 
@@ -333,9 +335,12 @@ def main():
         run_cart_zupt_compare()
     elif mode == "selftest":
         run_selftest()
+    elif mode == "diagnose":
+        from read_data import diagnose_imu_file
+        diagnose_imu_file(config.CART_IMU_FILE)
     else:
         print("未知模式: %s" % mode)
-        print("可用: example / cart / cart_zupt / selftest")
+        print("可用: example / cart / cart_zupt / selftest / diagnose")
         sys.exit(1)
 
 

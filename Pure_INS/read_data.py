@@ -7,9 +7,42 @@ import os
 import numpy as np
 
 
+def diagnose_imu_file(filepath):
+    """
+    打印 IMU 文件的基本二进制信息，帮助判断格式。
+    不修改文件，只做诊断。
+    """
+    if not os.path.isfile(filepath):
+        raise FileNotFoundError("找不到文件: %s" % filepath)
+
+    size = os.path.getsize(filepath)
+    print("==== IMU 文件诊断 ====")
+    print("路径: %s" % filepath)
+    print("字节数: %d" % size)
+    print("若按 float64: 元素数=%d, 能否整除7: %s"
+          % (size // 8, "是" if (size // 8) % 7 == 0 and size % 8 == 0 else "否"))
+    print("若按 float32: 元素数=%d, 能否整除7: %s"
+          % (size // 4, "是" if (size // 4) % 7 == 0 and size % 4 == 0 else "否"))
+
+    with open(filepath, "rb") as f:
+        head = f.read(64)
+    print("文件头(hex前64字节):")
+    print(" ".join("%02X" % b for b in head))
+
+    # 粗略判断：示例 IMU.bin 通常是“很像随机浮点”的二进制；
+    # 串口原始包常出现较多可打印控制/固定帧头。
+    printable = sum(1 for b in head if 32 <= b <= 126)
+    zero_ratio = head.count(0) / max(len(head), 1)
+    print("文件头可打印ASCII比例: %.2f, 零字节比例: %.2f" % (printable / max(len(head), 1), zero_ratio))
+    if size % 8 != 0 or (size // 8) % 7 != 0:
+        print("结论: 这不是讲义示例那种【每历元7个float64】的纯增量文件。")
+        print("常见原因: 放进了串口原始录包(.DAT/.BIN)，而不是格式转换后的增量IMU。")
+        print("请寻找助教/课程提供的转换后数据，例如 .imd 或转换脚本输出的7列bin/txt。")
+
+
 def read_imu_bin(filepath):
     """
-    读取 IMU.bin
+    读取 IMU.bin（讲义格式）
 
     输入：
         filepath: 二进制文件路径
@@ -20,12 +53,19 @@ def read_imu_bin(filepath):
     if not os.path.isfile(filepath):
         raise FileNotFoundError("找不到 IMU 文件: %s" % filepath)
 
+    size = os.path.getsize(filepath)
     raw = np.fromfile(filepath, dtype=np.float64)
     if raw.size == 0:
         raise ValueError("IMU 文件为空: %s" % filepath)
     if raw.size % 7 != 0:
+        diagnose_imu_file(filepath)
         raise ValueError(
-            "IMU 文件长度不能被 7 整除: 元素数=%d, 文件=%s" % (raw.size, filepath)
+            "IMU 文件不是讲义7列float64格式。\n"
+            "字节数=%d, float64元素数=%d (不能被7整除)。\n"
+            "文件=%s\n"
+            "请不要用串口原始包；请换成与示例 IMU.bin 相同格式的增量数据，"
+            "或提供转换后的文本/二进制格式说明。"
+            % (size, raw.size, filepath)
         )
 
     imu = raw.reshape((-1, 7))
