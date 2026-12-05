@@ -26,7 +26,7 @@ def main():
     if os.path.isfile(off_path) and os.path.isfile(on_path):
         err_off = load_error_csv(off_path)
         err_on = load_error_csv(on_path)
-        print_zupt_compare_stats(err_off, on_path and err_on)
+        print_zupt_compare_stats(err_off, err_on)
         return
 
     if os.path.isfile(cart_path):
