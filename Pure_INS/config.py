@@ -1,0 +1,157 @@
+# -*- coding: utf-8 -*-
+"""
+实验三：纯惯导程序配置文件
+
+使用方法：
+1. 把数据文件放到 data/ 目录
+2. 按需要修改示例数据 / 小推车初值、零速区间等
+3. 在 main.py 中选择运行模式
+
+单位约定（计算过程）：
+- 经纬度、姿态角：内部一律用弧度 (rad)
+- 本文件中“初始姿态/位置”按讲义习惯用“度 (deg)”填写，程序读取后再转换
+"""
+
+import os
+import numpy as np
+
+# ------------------------------------------------------------
+# 路径
+# ------------------------------------------------------------
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(ROOT_DIR, "data")
+OUTPUT_DIR = os.path.join(ROOT_DIR, "output")
+
+# 示例数据（讲义给定）
+EXAMPLE_IMU_FILE = os.path.join(DATA_DIR, "IMU.bin")
+EXAMPLE_REF_FILE = os.path.join(DATA_DIR, "PureINS.bin")
+
+# 小推车实测数据（请按实际文件名修改）
+CART_IMU_FILE = os.path.join(DATA_DIR, "cart_IMU.bin")
+CART_REF_FILE = os.path.join(DATA_DIR, "cart_ref.bin")  # 若无助教真值可先留空/不存在
+
+# ------------------------------------------------------------
+# 地球椭球：GRS80（讲义：参考结果采用 GRS80）
+# 参数参考 PPT 附录2
+# ------------------------------------------------------------
+EARTH = {
+    "a": 6378137.0,                 # 长半轴 (m)
+    "b": 6356752.3141,              # 短半轴 (m)
+    "f": 1.0 / 298.257222101,       # 扁率
+    "e2": None,                     # 第一偏心率平方，下面自动算
+    "omega_e": 7.292115e-5,         # 地球自转角速度 (rad/s)
+}
+EARTH["e2"] = EARTH["f"] * (2.0 - EARTH["f"])
+
+# ------------------------------------------------------------
+# 示例数据初始条件（讲义原样，角度单位：deg）
+# ------------------------------------------------------------
+EXAMPLE_INIT = {
+    "time_s": 91620.0,
+    "lat_deg": 23.1373950708,
+    "lon_deg": 113.3713651222,
+    "height_m": 2.175,
+    "vn_mps": 0.0,
+    "ve_mps": 0.0,
+    "vd_mps": 0.0,
+    "roll_deg": 0.0107951084511778,
+    "pitch_deg": -2.14251290749072,
+    "heading_deg": -75.7498049314083,
+}
+
+# ------------------------------------------------------------
+# 小推车实测初始条件（请按你的实验填写，不要套用示例初值）
+# attitude_source:
+#   "manual"  —— 使用下面填写的姿态
+#   "from_ref"—— 从参考真值文件中读取与初始时刻对应的姿态
+# ------------------------------------------------------------
+CART_INIT = {
+    "time_s": None,          # 必填：初始时间 (s)
+    "lat_deg": None,         # 必填：初始纬度 (deg)
+    "lon_deg": None,         # 必填：初始经度 (deg)
+    "height_m": None,        # 必填：初始高程 (m)
+    "vn_mps": 0.0,
+    "ve_mps": 0.0,
+    "vd_mps": 0.0,
+    "roll_deg": None,        # 若 attitude_source="manual" 则必填
+    "pitch_deg": None,
+    "heading_deg": None,
+    "attitude_source": "manual",  # "manual" 或 "from_ref"
+}
+
+# ------------------------------------------------------------
+# IMU 轴系调整
+# 约定：调整后应为前-右-下 (Forward-Right-Down)
+# 你已确认小推车原始数据已是 xyz=前右下，因此默认不做变换
+#
+# 映射含义：adjusted = sign * raw[axis_index]
+# 例如实验二示例公式(33)：x<-y, y<-x, z<-(-z)
+#   AXIS_MAP_CART = {"x": (1, 1), "y": (0, 1), "z": (2, -1)}
+# ------------------------------------------------------------
+AXIS_MAP_EXAMPLE = {
+    "x": (0, 1),
+    "y": (1, 1),
+    "z": (2, 1),
+}
+AXIS_MAP_CART = {
+    "x": (0, 1),
+    "y": (1, 1),
+    "z": (2, 1),
+}
+
+# ------------------------------------------------------------
+# 零速修正（ZUPT）
+# 仅在小推车模式使用；示例数据默认关闭
+# 区间单位：与 IMU 时间戳相同的秒
+# 请根据实验记录填写，不要凭空假设
+# ------------------------------------------------------------
+ENABLE_ZUPT = False
+ZERO_VELOCITY_INTERVALS = [
+    # (start_time_s, end_time_s),
+    # 例如: (1000.0, 1060.0),
+]
+
+# ------------------------------------------------------------
+# 算法选项
+# ------------------------------------------------------------
+# True: 按 PPT 使用双子样圆锥/划桨补偿（需缓存上一历元增量）
+# 第一个历元无历史时自动退化为单子样
+USE_TWO_SAMPLE = True
+
+# 输出降采样：每隔多少个历元保存一次结果（1=全部保存）
+# 完整示例数据很长时，可先设为 10 加快绘图；最终报告建议用 1
+OUTPUT_STRIDE = 1
+
+
+def init_to_si(init_dict):
+    """
+    把配置里的初始条件转换为程序内部 SI / 弧度单位。
+
+    输入：含 deg 的字典
+    输出：字典
+        time, lat_rad, lon_rad, height,
+        velocity_n (3,),
+        roll_rad, pitch_rad, heading_rad
+    """
+    required = ["time_s", "lat_deg", "lon_deg", "height_m"]
+    for key in required:
+        if init_dict.get(key) is None:
+            raise ValueError("初始条件缺少必要字段: %s，请在 config.py 中填写" % key)
+
+    for key in ["roll_deg", "pitch_deg", "heading_deg"]:
+        if init_dict.get(key) is None:
+            raise ValueError("初始姿态缺少字段: %s，请填写或改用 from_ref" % key)
+
+    return {
+        "time": float(init_dict["time_s"]),
+        "lat_rad": np.deg2rad(float(init_dict["lat_deg"])),
+        "lon_rad": np.deg2rad(float(init_dict["lon_deg"])),
+        "height": float(init_dict["height_m"]),
+        "velocity_n": np.array(
+            [init_dict["vn_mps"], init_dict["ve_mps"], init_dict["vd_mps"]],
+            dtype=float,
+        ),
+        "roll_rad": np.deg2rad(float(init_dict["roll_deg"])),
+        "pitch_rad": np.deg2rad(float(init_dict["pitch_deg"])),
+        "heading_rad": np.deg2rad(float(init_dict["heading_deg"])),
+    }

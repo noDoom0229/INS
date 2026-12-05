@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+Pure_INS/output/*
+!Pure_INS/output/.gitkeep
+Pure_INS/data/*.bin
+.DS_Store
