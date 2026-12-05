@@ -328,6 +328,7 @@ def main():
         print("  3) cart_zupt   小推车零速修正对比")
         print("  4) selftest    合成数据自检（无需课程数据）")
         print("  5) diagnose    诊断 data/cart_IMU.bin 格式")
+        print("  6) suggest_zupt 根据参考真值速度建议静止区间")
         choice = input("输入序号或模式名: ").strip().lower()
         mapping = {
             "1": "example",
@@ -335,6 +336,7 @@ def main():
             "3": "cart_zupt",
             "4": "selftest",
             "5": "diagnose",
+            "6": "suggest_zupt",
         }
         mode = mapping.get(choice, choice)
 
@@ -349,9 +351,16 @@ def main():
     elif mode == "diagnose":
         from read_data import diagnose_imu_file
         diagnose_imu_file(config.CART_IMU_FILE)
+    elif mode == "suggest_zupt":
+        if not os.path.isfile(config.CART_REF_FILE):
+            print("找不到参考真值: %s" % config.CART_REF_FILE)
+            sys.exit(1)
+        ref = read_ref_auto(config.CART_REF_FILE)
+        from zero_velocity import print_suggested_zupt_intervals
+        print_suggested_zupt_intervals(ref)
     else:
         print("未知模式: %s" % mode)
-        print("可用: example / cart / cart_zupt / selftest / diagnose")
+        print("可用: example / cart / cart_zupt / selftest / diagnose / suggest_zupt")
         sys.exit(1)
 
 
