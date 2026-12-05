@@ -47,7 +47,22 @@ Pure_INS/
 
 ```bash
 cd Pure_INS
-pip install -r requirements.txt
+```
+
+Windows PowerShell 推荐用下面任一命令（不要直接敲 `pip`，容易不在 PATH 里）：
+
+```powershell
+py -m pip install -r requirements.txt
+# 或
+python -m pip install -r requirements.txt
+```
+
+若 `py` / `python` 也都找不到：先安装 [Python 3](https://www.python.org/downloads/)，安装时勾选 **Add python.exe to PATH**，然后重新打开终端。
+
+Linux / macOS：
+
+```bash
+python3 -m pip install -r requirements.txt
 ```
 
 依赖：`numpy`、`matplotlib`。
@@ -66,28 +81,28 @@ pip install -r requirements.txt
 
 ## 如何运行
 
-在 `Pure_INS` 目录下：
+在 `Pure_INS` 目录下（Windows 可用 `py` 代替 `python`）：
 
-```bash
+```powershell
 # 1) 无需课程数据的合成自检（建议先跑）
-python main.py selftest
+py main.py selftest
 
 # 2) 示例数据验证（需 data/IMU.bin 与 data/PureINS.bin）
-python main.py example
+py main.py example
 
 # 3) 小推车（需先在 config.py 填好 CART_INIT，并放入实测 IMU）
-python main.py cart
+py main.py cart
 
 # 4) 零速修正对比（需填写 ZERO_VELOCITY_INTERVALS）
-python main.py cart_zupt
+py main.py cart_zupt
 ```
 
-也可直接 `python main.py` 后按提示选择。
+也可直接 `py main.py` 后按提示选择。
 
 基础单元测试：
 
-```bash
-python tests/test_basic.py
+```powershell
+py tests/test_basic.py
 ```
 
 ## 查看结果
