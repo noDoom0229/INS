@@ -35,7 +35,7 @@ def read_imu_bin(filepath):
 
 def read_ref_bin(filepath):
     """
-    读取 PureINS.bin / 参考真值
+    读取 PureINS.bin / 二进制参考真值
 
     输入：
         filepath: 二进制文件路径
@@ -57,6 +57,72 @@ def read_ref_bin(filepath):
     ref = raw.reshape((-1, 10))
     _check_array(ref, name="REF")
     return ref
+
+
+def read_ref_txt(filepath):
+    """
+    读取助教/迈普时空等软件导出的文本参考真值。
+
+    支持带长文件头的格式，数据行典型列为：
+        Week  GPSTime  Latitude  Longitude  H-Ell  Vel-N  Vel-E  Vel-D
+        Roll  Pitch  Heading  ...（后面零偏列可忽略）
+
+    输出统一为 (N,10)：
+        time(=GPSTime), lat_deg, lon_deg, h, vn, ve, vd, roll_deg, pitch_deg, heading_deg
+    """
+    if not os.path.isfile(filepath):
+        raise FileNotFoundError("找不到参考结果文件: %s" % filepath)
+
+    rows = []
+    with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            # 跳过表头/说明行
+            if line.startswith("+") or line.startswith("-") or line.startswith("----"):
+                continue
+            if "Week" in line and "GPSTime" in line:
+                continue
+            if line.startswith("(Wk)") or "END OF HEADER" in line:
+                continue
+
+            parts = line.split()
+            # 至少要有: Week, GPSTime, Lat, Lon, H, Vn, Ve, Vd, Roll, Pitch, Heading
+            if len(parts) < 11:
+                continue
+            try:
+                # parts[0]=Week, parts[1]=GPSTime, ...
+                vals = [float(x) for x in parts[1:11]]
+            except ValueError:
+                continue
+            rows.append(vals)
+
+    if not rows:
+        raise ValueError("未能从文本参考真值中解析出任何数据行: %s" % filepath)
+
+    ref = np.asarray(rows, dtype=float)
+    _check_array(ref, name="REF_TXT")
+    print("已读取文本参考真值: %d 行  (%s)" % (ref.shape[0], filepath))
+    return ref
+
+
+def read_ref_auto(filepath):
+    """
+    自动识别参考真值格式：
+    - .bin / 无扩展名按二进制 10 列 double
+    - .txt / .nav / .ref 等文本按 read_ref_txt
+    """
+    ext = os.path.splitext(filepath)[1].lower()
+    if ext in [".txt", ".nav", ".ref", ".out", ".asc"]:
+        return read_ref_txt(filepath)
+    if ext == ".bin" or ext == "":
+        return read_ref_bin(filepath)
+    # 先尝试文本，失败再试二进制
+    try:
+        return read_ref_txt(filepath)
+    except Exception:
+        return read_ref_bin(filepath)
 
 
 def _check_array(data, name="DATA"):

@@ -28,6 +28,7 @@ from config import init_to_si
 from read_data import (
     read_imu_bin,
     read_ref_bin,
+    read_ref_auto,
     summarize_imu,
     summarize_ref,
     apply_axis_map,
@@ -135,10 +136,24 @@ def _prepare_cart_imu_and_init():
             raise FileNotFoundError(
                 "attitude_source=from_ref，但找不到参考真值: %s" % config.CART_REF_FILE
             )
-        ref = read_ref_bin(config.CART_REF_FILE)
+        ref = read_ref_auto(config.CART_REF_FILE)
+        summarize_ref(ref)
         if init_cfg.get("time_s") is None:
             init_cfg["time_s"] = float(ref[0, 0])
         init_cfg = load_init_from_ref(ref, init_cfg["time_s"])
+        print(
+            "已设置小推车初值: t=%.3f  lat=%.10f  lon=%.10f  h=%.3f  "
+            "roll=%.6f  pitch=%.6f  heading=%.6f"
+            % (
+                init_cfg["time_s"],
+                init_cfg["lat_deg"],
+                init_cfg["lon_deg"],
+                init_cfg["height_m"],
+                init_cfg["roll_deg"],
+                init_cfg["pitch_deg"],
+                init_cfg["heading_deg"],
+            )
+        )
     else:
         missing = [
             k
@@ -193,9 +208,10 @@ def run_cart(enable_zupt=False, tag=None):
     plot_cart_results(nav, config.OUTPUT_DIR, prefix=tag)
 
     if os.path.isfile(config.CART_REF_FILE):
-        ref = read_ref_bin(config.CART_REF_FILE)
+        ref = read_ref_auto(config.CART_REF_FILE)
         summarize_ref(ref)
-        nav_a, ref_a = align_by_time(nav, ref, max_dt=1.0e-2)
+        # 文本真值采样率可能很高，对齐阈值略放宽
+        nav_a, ref_a = align_by_time(nav, ref, max_dt=2.0e-2)
         err = compute_errors(nav_a, ref_a)
         save_error_csv(err, os.path.join(config.OUTPUT_DIR, "%s_err.csv" % tag))
         plot_cart_errors(err, config.OUTPUT_DIR, prefix=tag)

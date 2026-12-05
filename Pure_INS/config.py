@@ -28,7 +28,8 @@ EXAMPLE_REF_FILE = os.path.join(DATA_DIR, "PureINS.bin")
 
 # 小推车实测数据（请按实际文件名修改）
 CART_IMU_FILE = os.path.join(DATA_DIR, "cart_IMU.bin")
-CART_REF_FILE = os.path.join(DATA_DIR, "cart_ref.bin")  # 若无助教真值可先留空/不存在
+# 助教参考真值：支持 .bin（10列double）或迈普/GINS 导出的 .txt
+CART_REF_FILE = os.path.join(DATA_DIR, "cart_ref.txt")
 
 # ------------------------------------------------------------
 # 地球椭球：GRS80（讲义：参考结果采用 GRS80）
@@ -61,22 +62,28 @@ EXAMPLE_INIT = {
 
 # ------------------------------------------------------------
 # 小推车实测初始条件（请按你的实验填写，不要套用示例初值）
-# attitude_source:
-#   "manual"  —— 使用下面填写的姿态
-#   "from_ref"—— 从参考真值文件中读取与初始时刻对应的姿态
+#
+# 你的参考真值是 100C + 迈普松组合结果，惯导精度不足以可靠自寻北，
+# 因此推荐 attitude_source = "from_ref"：
+#   程序会在 CART_REF_FILE 中找与 time_s 最近的一行，读取位置和姿态。
+# 速度仍强制设为 0（静止起步假设）。
+#
+# time_s 怎么选：
+#   - 至少填参考真值开始附近的时间，例如你文件第一行 GPSTime ≈ 100617.012
+#   - 更好：填“初始静止结束、开始推行”的时刻（实验记录 / 看速度开始变大）
 # ------------------------------------------------------------
 CART_INIT = {
-    "time_s": None,          # 必填：初始时间 (s)
-    "lat_deg": None,         # 必填：初始纬度 (deg)
-    "lon_deg": None,         # 必填：初始经度 (deg)
-    "height_m": None,        # 必填：初始高程 (m)
+    "time_s": 100617.012,    # GPS周内秒；可改成你真正开始推行的时刻
+    "lat_deg": None,         # from_ref 时可不填
+    "lon_deg": None,
+    "height_m": None,
     "vn_mps": 0.0,
     "ve_mps": 0.0,
     "vd_mps": 0.0,
-    "roll_deg": None,        # 若 attitude_source="manual" 则必填
+    "roll_deg": None,        # from_ref 时可不填
     "pitch_deg": None,
     "heading_deg": None,
-    "attitude_source": "manual",  # "manual" 或 "from_ref"
+    "attitude_source": "from_ref",
 }
 
 # ------------------------------------------------------------
