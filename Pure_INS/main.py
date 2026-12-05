@@ -27,6 +27,7 @@ import config
 from config import init_to_si
 from read_data import (
     read_imu_bin,
+    read_imu_auto,
     read_ref_bin,
     read_ref_auto,
     summarize_imu,
@@ -126,7 +127,17 @@ def _prepare_cart_imu_and_init():
         print("请把实测 IMU 放到该路径，或在 config.py 中修改 CART_IMU_FILE。")
         return None, None
 
-    imu_raw = read_imu_bin(config.CART_IMU_FILE)
+    # 优先读 ASC(RAWIMUX)；若已有转换后的增量 bin 且 ASC 不存在，可读 bin
+    imu_path = config.CART_IMU_FILE
+    if (not os.path.isfile(imu_path)) and os.path.isfile(config.CART_IMU_CONVERTED_BIN):
+        imu_path = config.CART_IMU_CONVERTED_BIN
+        print("未找到 ASC，改用已转换增量 bin: %s" % imu_path)
+
+    save_bin = None
+    if imu_path.lower().endswith((".asc", ".txt", ".log")):
+        save_bin = config.CART_IMU_CONVERTED_BIN
+
+    imu_raw = read_imu_auto(imu_path, save_converted_bin=save_bin)
     summarize_imu(imu_raw)
     imu = apply_axis_map(imu_raw, config.AXIS_MAP_CART)
 

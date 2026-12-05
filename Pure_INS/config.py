@@ -27,7 +27,12 @@ EXAMPLE_IMU_FILE = os.path.join(DATA_DIR, "IMU.bin")
 EXAMPLE_REF_FILE = os.path.join(DATA_DIR, "PureINS.bin")
 
 # 小推车实测数据（请按实际文件名修改）
-CART_IMU_FILE = os.path.join(DATA_DIR, "cart_IMU.bin")
+# 推荐直接使用 NovAtel 导出的 ASCII（含 #RAWIMUXA），不要用 NovAtelConvert 得到的协议 bin
+CART_IMU_FILE = os.path.join(
+    DATA_DIR, "ReceivedTofile-COM6-2026_10_26_11-56-40.ASC"
+)
+# 首次解析 ASC 后可自动另存下面这个 bin，下次想加快可读它（7列float64）
+CART_IMU_CONVERTED_BIN = os.path.join(DATA_DIR, "cart_IMU_increment.bin")
 # 助教参考真值：支持 .bin（10列double）或迈普/GINS 导出的 .txt
 CART_REF_FILE = os.path.join(DATA_DIR, "cart_ref.txt")
 

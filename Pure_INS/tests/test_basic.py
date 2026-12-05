@@ -115,6 +115,25 @@ def test_quat_norm_after_update():
     assert abs(np.linalg.norm(q2) - 1.0) < 1e-12
 
 
+def test_rawimux_asc_parse():
+    from read_data import read_imu_rawimux_asc
+    import tempfile
+
+    sample = """#RAWIMUXA,COM1,0,50.0,FINESTEERING,2442,100615.822,02000000,0dc5,17139;04,26,2442,100615.822043,33ba0000,-2453580,-51978,26661,2449,1285,-289*ceeaf04c
+#RAWIMUXA,COM1,0,50.0,FINESTEERING,2442,100615.827,02000000,0dc5,17139;04,26,2442,100615.827043,33ba0000,-2447403,-51455,23019,5997,506,-248*9edd7c92
+"""
+    path = tempfile.mktemp(suffix=".ASC")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(sample)
+    imu = read_imu_rawimux_asc(path)
+    assert imu.shape == (2, 7)
+    assert abs(imu[0, 0] - 100615.822043) < 1e-9
+    # ISA100C: Zacc=-2453580 * 2e-8
+    assert abs(imu[0, 6] - (-2453580 * 2.0e-8)) < 1e-15
+    # Xgyro=-289 * 1e-9
+    assert abs(imu[0, 1] - (-289 * 1.0e-9)) < 1e-18
+
+
 if __name__ == "__main__":
     test_euler_quat_roundtrip()
     test_dcm_orthonormal()
@@ -124,4 +143,5 @@ if __name__ == "__main__":
     test_position_update_north()
     test_quat_norm_after_update()
     test_static_short_ins()
+    test_rawimux_asc_parse()
     print("全部基础测试通过。")
