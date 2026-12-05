@@ -216,8 +216,9 @@ def run_cart(enable_zupt=False, tag=None):
         tag = "cart_zupt" if enable_zupt else "cart"
     out_nav = os.path.join(config.OUTPUT_DIR, "%s_nav.csv" % tag)
     save_nav_csv(nav, out_nav)
-    plot_cart_results(nav, config.OUTPUT_DIR, prefix=tag)
 
+    ref = None
+    err = None
     if os.path.isfile(config.CART_REF_FILE):
         ref = read_ref_auto(config.CART_REF_FILE)
         summarize_ref(ref)
@@ -229,19 +230,27 @@ def run_cart(enable_zupt=False, tag=None):
     else:
         print("未找到小推车参考真值，跳过误差曲线（仅输出导航结果与轨迹）。")
 
-    return nav
+    plot_cart_results(nav, config.OUTPUT_DIR, prefix=tag, ref=ref)
+    return {"nav": nav, "err": err, "ref": ref}
 
 
 def run_cart_zupt_compare():
     """第三部分：零速修正对比。"""
     print("\n======== 模式: 零速修正对比 ========")
-    nav_off = run_cart(enable_zupt=False, tag="cart_nozupt")
-    if nav_off is None:
+    off = run_cart(enable_zupt=False, tag="cart_nozupt")
+    if off is None:
         return False
-    nav_on = run_cart(enable_zupt=True, tag="cart_zupt")
-    if nav_on is None:
+    on = run_cart(enable_zupt=True, tag="cart_zupt")
+    if on is None:
         return False
-    plot_zupt_compare(nav_off, nav_on, config.OUTPUT_DIR)
+    plot_zupt_compare(
+        off["nav"],
+        on["nav"],
+        config.OUTPUT_DIR,
+        err_off=off["err"],
+        err_on=on["err"],
+        ref=off["ref"] if off["ref"] is not None else on["ref"],
+    )
     print("零速修正对比图已输出到 output/")
     return True
 

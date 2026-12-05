@@ -110,9 +110,11 @@ py tests/test_basic.py
 输出都在 `Pure_INS/output/`：
 
 - `example_nav.csv` / `example_err.csv`：示例解算与误差  
-- `example_err_*.png`：示例误差图  
-- `cart*_nav.csv`、`cart*_traj_ne.png` 等：小推车结果  
-- `zupt_*.png`：零速修正对比图  
+- `example_err_pos/vel/att.png`：示例与 PureINS 参考解的位置/速度/姿态差异（三行子图）  
+- `cart*_err_pos/vel/att.png`：小推车误差（三行子图）  
+- `cart*_traj_ne.png` / `cart*_height.png`：有真值时为对比图（全时段+前6min / 高程）  
+- `zupt_err_vel.png` / `zupt_err_pos.png` / `zupt_traj_ne.png`：零速修正前后对比  
+- 图件风格：`figsize≈13×4.5/5.5`、统一配色、图题编号，便于直接贴入实验报告
 
 ## 算法要点（与资料对应）
 
