@@ -28,11 +28,12 @@
 
 ```powershell
 cd Pure_INS
-python -m pip install -r requirements.txt
 python main.py example
 python main.py cart
 python main.py cart_zupt
 ```
+
+依赖：已安装 `numpy`、`matplotlib` 即可（如 PyCharm 的 gnss 环境）。
 
 初值与零速区间在 `config.py`。结果在 `output/`。
 

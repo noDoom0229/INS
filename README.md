@@ -6,10 +6,11 @@ Python 实现课程实验三：纯惯导机械编排、示例验证、小推车�
 
 ```bash
 cd Pure_INS
-python -m pip install -r requirements.txt
 python main.py example     # 需 data/IMU.bin、PureINS.bin
 python main.py cart
 python main.py cart_zupt
 ```
+
+依赖：`numpy`、`matplotlib`。
 
 资料：`docs/惯性导航实验指导书_实验三.pdf`、`docs/惯性导航原理_第2部分.pdf`
