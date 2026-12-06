@@ -10,9 +10,7 @@
 | `config.py` | 路径、初值、地球参数、零速区间 |
 | `read_data.py` | 读 IMU.bin / RAWIMUX ASC / 参考结果 |
 | `coordinate.py` | 曲率半径、重力、ω_ie、ω_en、站心 NE |
-| `attitude.py` | 四元数与姿态更新 |
-| `velocity.py` | 速度更新 |
-| `position.py` | 位置更新 |
+| `ins_update.py` | 姿态 / 速度 / 位置更新 |
 | `pure_ins.py` | 机械编排主循环 |
 | `zero_velocity.py` | 静止段速度置零 |
 | `analysis.py` | 误差、存 CSV、统计 |

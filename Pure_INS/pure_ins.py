@@ -10,9 +10,13 @@
 """
 
 import numpy as np
-from attitude import euler_to_quaternion, quaternion_to_euler, update_attitude
-from velocity import update_velocity
-from position import update_position
+from ins_update import (
+    euler_to_quaternion,
+    quaternion_to_euler,
+    update_attitude,
+    update_velocity,
+    update_position,
+)
 from zero_velocity import apply_zero_velocity
 
 
