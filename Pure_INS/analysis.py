@@ -5,7 +5,7 @@
 
 import os
 import numpy as np
-from coordinate import blh_to_ne, meridian_radius, prime_vertical_radius
+from coordinate import blh_to_ne
 
 
 def angle_diff_deg(a_deg, b_deg):
@@ -209,12 +209,6 @@ def print_zupt_compare_stats(err_off, err_on):
         "%-8s %-16s %12.4g %12.4g %12.4g"
         % ("零速修正", "水平位置/m", float(np.max(h_on)), float(np.sqrt(np.mean(h_on ** 2))), float(h_on[-1]))
     )
-
-
-def load_error_csv(filepath):
-    """读取 save_error_csv 写出的误差文件。"""
-    data = np.genfromtxt(filepath, delimiter=",", names=True)
-    return {name: np.asarray(data[name], dtype=float) for name in data.dtype.names}
 
 
 def save_nav_csv(nav, filepath):
